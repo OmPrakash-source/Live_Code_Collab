@@ -1,4 +1,4 @@
-// Main Frontend App Logic - Room create/join, Chat, aur Code Run handle karta hai
+// Main Frontend App Logic - Room create/join, Chat, Panel Minimize/Expand, aur Compiler Metrics
 
 let currentRoomId = null;
 let currentUserId = null;
@@ -40,6 +40,94 @@ function loadMonaco() {
             }
         });
         window.require(['vs/editor/editor.main'], () => resolve());
+    });
+}
+
+function refreshEditorLayouts() {
+    requestAnimationFrame(() => {
+        if (window.editorA) window.editorA.layout();
+        if (window.editorB) window.editorB.layout();
+    });
+}
+
+// ---- Panel Expand & Shrink (Minimize / Restore) Controls ----
+function setupPanelToggles() {
+    const mainLayout = document.getElementById('mainLayout');
+    const dualEditorLayout = document.getElementById('dualEditorLayout');
+    const screenA = document.getElementById('editorScreenA');
+    const screenB = document.getElementById('editorScreenB');
+    const btnA = document.getElementById('toggleScreenABtn');
+    const btnB = document.getElementById('toggleScreenBBtn');
+
+    const outputPanel = document.getElementById('outputPanel');
+    const toggleOutputBtn = document.getElementById('toggleOutputBtn');
+
+    const chatPanel = document.getElementById('chatPanel');
+    const toggleChatBtn = document.getElementById('toggleChatBtn');
+
+    const toggleSidePanelBtn = document.getElementById('toggleSidePanelBtn');
+
+    function syncEditorButtons() {
+        const aMin = screenA.classList.contains('minimized');
+        const bMin = screenB.classList.contains('minimized');
+        btnA.textContent = aMin ? '+' : '−';
+        btnA.title = aMin ? 'Expand Screen A' : 'Minimize Screen A';
+        btnB.textContent = bMin ? '+' : '−';
+        btnB.title = bMin ? 'Expand Screen B' : 'Minimize Screen B';
+        refreshEditorLayouts();
+    }
+
+    // Minimize / Expand Screen A
+    btnA.addEventListener('click', () => {
+        const isMin = screenA.classList.contains('minimized');
+        if (isMin) {
+            screenA.classList.remove('minimized');
+            dualEditorLayout.classList.remove('screen-a-minimized');
+        } else {
+            // Ensure Screen B is expanded before minimizing Screen A
+            screenB.classList.remove('minimized');
+            dualEditorLayout.classList.remove('screen-b-minimized');
+            screenA.classList.add('minimized');
+            dualEditorLayout.classList.add('screen-a-minimized');
+        }
+        syncEditorButtons();
+    });
+
+    // Minimize / Expand Screen B (Panel 2)
+    btnB.addEventListener('click', () => {
+        const isMin = screenB.classList.contains('minimized');
+        if (isMin) {
+            screenB.classList.remove('minimized');
+            dualEditorLayout.classList.remove('screen-b-minimized');
+        } else {
+            // Ensure Screen A is expanded before minimizing Screen B
+            screenA.classList.remove('minimized');
+            dualEditorLayout.classList.remove('screen-a-minimized');
+            screenB.classList.add('minimized');
+            dualEditorLayout.classList.add('screen-b-minimized');
+        }
+        syncEditorButtons();
+    });
+
+    // Minimize / Expand Output Panel
+    toggleOutputBtn.addEventListener('click', () => {
+        const isMin = outputPanel.classList.toggle('minimized');
+        toggleOutputBtn.textContent = isMin ? '+' : '−';
+        toggleOutputBtn.title = isMin ? 'Expand Output' : 'Minimize Output';
+    });
+
+    // Minimize / Expand Room Chat Section
+    toggleChatBtn.addEventListener('click', () => {
+        const isMin = chatPanel.classList.toggle('minimized');
+        toggleChatBtn.textContent = isMin ? '+' : '−';
+        toggleChatBtn.title = isMin ? 'Expand Room Chat' : 'Minimize Room Chat';
+    });
+
+    // Hide / Show Entire Right Sidebar (Output + Chat)
+    toggleSidePanelBtn.addEventListener('click', () => {
+        const isHidden = mainLayout.classList.toggle('sidebar-hidden');
+        toggleSidePanelBtn.textContent = isHidden ? 'Show Sidebar' : 'Hide Sidebar';
+        refreshEditorLayouts();
     });
 }
 
@@ -129,7 +217,7 @@ function appendChatMessage({ userId, username, message, timestamp }) {
 
     const textDiv = document.createElement('div');
     textDiv.className = 'chat-msg-text';
-    textDiv.textContent = message; // textContent use kiya taaki XSS safe rahe
+    textDiv.textContent = message;
 
     wrapper.appendChild(meta);
     wrapper.appendChild(textDiv);
@@ -207,11 +295,9 @@ async function joinRoom(roomId, requestedLanguage) {
         const languageSelect = document.getElementById('languageSelect');
         languageSelect.value = state.language;
 
-        // Server se aaya saved code dono editors me load karo
         window.editorA.init(currentRoomId, state.codeA || '', state.language);
         window.editorB.init(currentRoomId, state.codeB || '', state.language);
 
-        // Purani chat history load karo
         clearChatMessages();
         if (Array.isArray(state.messages) && state.messages.length > 0) {
             for (let i = 0; i < state.messages.length; i++) {
@@ -238,6 +324,37 @@ async function joinRoom(roomId, requestedLanguage) {
     }
 }
 
+function renderExecutionMetrics(execMetaEl, data, isError = false) {
+    execMetaEl.innerHTML = '';
+
+    const statusPill = document.createElement('span');
+    statusPill.className = `metric-pill ${isError ? 'status-err' : 'status-ok'}`;
+    statusPill.textContent = data.status || (isError ? 'Error' : 'Completed');
+    execMetaEl.appendChild(statusPill);
+
+    const totalTimePill = document.createElement('span');
+    totalTimePill.className = 'metric-pill';
+    totalTimePill.textContent = `Total Time: ${data.totalTime ?? data.time ?? '-'}s`;
+    execMetaEl.appendChild(totalTimePill);
+
+    if (data.time) {
+        const cpuPill = document.createElement('span');
+        cpuPill.className = 'metric-pill';
+        cpuPill.textContent = `CPU: ${data.time}s`;
+        execMetaEl.appendChild(cpuPill);
+    }
+
+    const memPill = document.createElement('span');
+    memPill.className = 'metric-pill';
+    if (typeof data.memory === 'number') {
+        const mb = (data.memory / 1024).toFixed(2);
+        memPill.textContent = `Memory: ${data.memory.toLocaleString()} KB (${mb} MB)`;
+    } else {
+        memPill.textContent = 'Memory: N/A';
+    }
+    execMetaEl.appendChild(memPill);
+}
+
 async function compileCode() {
     const activeEditorSelect = document.getElementById('activeEditorSelect');
     const languageSelect = document.getElementById('languageSelect');
@@ -246,6 +363,8 @@ async function compileCode() {
     const stderrEl = document.getElementById('stderr');
     const execMetaEl = document.getElementById('executionMeta');
     const runBtn = document.getElementById('runCodeBtn');
+    const outputPanel = document.getElementById('outputPanel');
+    const toggleOutputBtn = document.getElementById('toggleOutputBtn');
 
     const editorId = activeEditorSelect.value;
     const language = languageSelect.value;
@@ -257,9 +376,16 @@ async function compileCode() {
         return;
     }
 
+    // Auto-expand Output panel if user minimized it before clicking Run
+    if (outputPanel.classList.contains('minimized')) {
+        outputPanel.classList.remove('minimized');
+        toggleOutputBtn.textContent = '−';
+        toggleOutputBtn.title = 'Minimize Output';
+    }
+
     stdoutEl.textContent = '';
     stderrEl.textContent = '';
-    execMetaEl.textContent = 'Running...';
+    execMetaEl.innerHTML = '<span class="metric-pill">Running...</span>';
     runBtn.disabled = true;
 
     try {
@@ -272,17 +398,17 @@ async function compileCode() {
 
         if (!res.ok) {
             stderrEl.textContent = data.error || 'Compilation failed';
-            execMetaEl.textContent = 'Error';
+            renderExecutionMetrics(execMetaEl, { status: 'Failed' }, true);
             return;
         }
 
         stdoutEl.textContent = data.stdout || '';
         stderrEl.textContent = data.stderr || '';
-        const statusText = data.status ? `${data.status} | ` : '';
-        execMetaEl.textContent = `${statusText}time=${data.time ?? '-'}s, memory=${data.memory ?? '-'} KB`;
+        const hasError = Boolean(data.stderr && data.stderr.trim());
+        renderExecutionMetrics(execMetaEl, data, hasError);
     } catch (err) {
         stderrEl.textContent = 'Network/Server error while compiling';
-        execMetaEl.textContent = 'Error';
+        renderExecutionMetrics(execMetaEl, { status: 'Network Error' }, true);
     } finally {
         runBtn.disabled = false;
     }
@@ -290,6 +416,7 @@ async function compileCode() {
 
 document.addEventListener('DOMContentLoaded', async () => {
     currentUserId = getOrCreateUserId();
+    setupPanelToggles();
 
     const usernameInput = document.getElementById('usernameInput');
     const roomIdInput = document.getElementById('roomIdInput');
@@ -326,7 +453,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     });
 
-    // Pehle Monaco editor aur WebSocket dono ready hone do
     await Promise.all([loadMonaco(), window.socketApi.connect()]);
 
     const urlParams = new URLSearchParams(window.location.search);

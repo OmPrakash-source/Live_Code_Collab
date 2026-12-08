@@ -32,5 +32,6 @@ window.editorA = {
     init: initEditorA,
     getValue: () => (editorA ? editorA.getValue() : ''),
     setLanguage: (lang) => editorA && editorA.setLanguage(lang),
-    setRoomId: (roomId) => editorA && editorA.setRoomId(roomId)
+    setRoomId: (roomId) => editorA && editorA.setRoomId(roomId),
+    layout: () => editorA && editorA.layout()
 };

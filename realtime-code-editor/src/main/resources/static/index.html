@@ -10,76 +10,96 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <div class="app-container">
-    <header class="app-header">
-      <h1>Real-Time Collaborative Code Editor</h1>
-      <div class="header-status">
-        <span id="connectionStatus" class="status-pill status-connecting">Connecting...</span>
-        <span id="activeUsersBadge" class="users-pill" style="display:none;">0 online</span>
-      </div>
-    </header>
+<div class="app-container">
+  <header class="app-header">
+    <h1>Real-Time Collaborative Code Editor</h1>
+    <div class="header-status">
+      <span id="connectionStatus" class="status-pill status-connecting">Connecting...</span>
+      <span id="activeUsersBadge" class="users-pill" style="display:none;">0 online</span>
+    </div>
+  </header>
 
-    <section class="controls">
-      <div class="room-controls">
-        <input
-          type="text"
-          id="usernameInput"
-          placeholder="Your username"
-          autocomplete="off"
-          maxlength="24"
-        />
-        <input
-          type="text"
-          id="roomIdInput"
-          placeholder="Room ID"
-          autocomplete="off"
-          maxlength="32"
-        />
-        <button id="createRoomBtn" type="button">Create Room</button>
-        <button id="joinRoomBtn" type="button">Join Room</button>
-        <span id="currentRoomLabel" style="display:none;"></span>
-        <button id="copyLinkBtn" type="button" class="btn-secondary" style="display:none;" title="Copy shareable room link">Copy Link</button>
-      </div>
+  <section class="controls">
+    <div class="room-controls">
+      <input
+              type="text"
+              id="usernameInput"
+              placeholder="Your username"
+              autocomplete="off"
+              maxlength="24"
+      />
+      <input
+              type="text"
+              id="roomIdInput"
+              placeholder="Room ID"
+              autocomplete="off"
+              maxlength="32"
+      />
+      <button id="createRoomBtn" type="button">Create Room</button>
+      <button id="joinRoomBtn" type="button">Join Room</button>
+      <span id="currentRoomLabel" style="display:none;"></span>
+      <button id="copyLinkBtn" type="button" class="btn-secondary" style="display:none;" title="Copy shareable room link">Copy Link</button>
+    </div>
 
-      <div class="editor-controls">
-        <label for="languageSelect">Language:</label>
-        <select id="languageSelect">
-          <option value="c">C</option>
-          <option value="cpp">C++</option>
-          <option value="java">Java</option>
-          <option value="python">Python</option>
-          <option value="php">PHP</option>
-          <option value="javascript" selected>JavaScript</option>
-        </select>
+    <div class="editor-controls">
+      <label for="languageSelect">Language:</label>
+      <select id="languageSelect">
+        <option value="c">C</option>
+        <option value="cpp">C++</option>
+        <option value="java">Java</option>
+        <option value="python">Python</option>
+        <option value="php">PHP</option>
+        <option value="javascript" selected>JavaScript</option>
+      </select>
 
-        <button id="runCodeBtn" type="button">Run</button>
-        <label for="activeEditorSelect">Compile:</label>
-        <select id="activeEditorSelect">
-          <option value="A">Screen A</option>
-          <option value="B">Screen B</option>
-        </select>
-      </div>
-    </section>
+      <button id="runCodeBtn" type="button">Run</button>
+      <label for="activeEditorSelect">Compile:</label>
+      <select id="activeEditorSelect">
+        <option value="A">Screen A</option>
+        <option value="B">Screen B</option>
+      </select>
 
-    <main class="main-layout">
-      <div class="dual-editor-layout">
-        <div class="editor-screen">
-          <div class="editor-header">Screen A</div>
-          <div id="editorContainerA" class="editor-container"></div>
+      <button id="toggleSidePanelBtn" type="button" class="btn-secondary" title="Minimize or expand Output & Chat sidebar">Hide Sidebar</button>
+    </div>
+  </section>
+
+  <main class="main-layout" id="mainLayout">
+    <div class="dual-editor-layout" id="dualEditorLayout">
+      <!-- Screen A -->
+      <div class="editor-screen" id="editorScreenA">
+        <div class="editor-header">
+          <span class="panel-title">Screen A</span>
+          <button type="button" class="panel-toggle-btn" id="toggleScreenABtn" title="Minimize / Expand Screen A">&minus;</button>
         </div>
-
-        <div class="editor-screen">
-          <div class="editor-header">Screen B</div>
-          <div id="editorContainerB" class="editor-container"></div>
-        </div>
+        <div id="editorContainerA" class="editor-container"></div>
       </div>
 
-      <div class="side-panel">
-        <!-- Output Panel -->
-        <div class="output-panel">
+      <!-- Screen B -->
+      <div class="editor-screen" id="editorScreenB">
+        <div class="editor-header">
+          <span class="panel-title">Screen B</span>
+          <button type="button" class="panel-toggle-btn" id="toggleScreenBBtn" title="Minimize / Expand Screen B">&minus;</button>
+        </div>
+        <div id="editorContainerB" class="editor-container"></div>
+      </div>
+    </div>
+
+    <div class="side-panel" id="sidePanel">
+      <!-- Output Panel -->
+      <div class="output-panel" id="outputPanel">
+        <div class="panel-header-bar">
           <h2>Output</h2>
+          <button type="button" class="panel-toggle-btn" id="toggleOutputBtn" title="Minimize / Expand Output">&minus;</button>
+        </div>
+
+        <div class="panel-body" id="outputPanelBody">
+          <!-- Execution Metrics Bar (Total Time, CPU Time, Memory Usage, Status) -->
+          <div class="output-meta" id="executionMeta">
+            <span class="meta-placeholder">Run code to see execution time &amp; memory usage</span>
+          </div>
+
           <label for="stdinInput">stdin (optional):</label>
-          <textarea id="stdinInput" rows="3" placeholder="Enter standard input here..."></textarea>
+          <textarea id="stdinInput" rows="2" placeholder="Enter standard input here..."></textarea>
 
           <div class="output-section">
             <h3>stdout</h3>
@@ -89,16 +109,20 @@
             <h3>stderr</h3>
             <pre id="stderr"></pre>
           </div>
-          <div class="output-meta" id="executionMeta"></div>
         </div>
+      </div>
 
-        <!-- Chat Panel -->
-        <div class="chat-panel">
-          <div class="chat-header">
+      <!-- Chat Panel -->
+      <div class="chat-panel" id="chatPanel">
+        <div class="chat-header">
+          <div class="chat-header-left">
             <span class="chat-title">Room Chat</span>
             <span class="chat-badge" id="chatBadge" style="display:none;">0</span>
           </div>
+          <button type="button" class="panel-toggle-btn" id="toggleChatBtn" title="Minimize / Expand Room Chat">&minus;</button>
+        </div>
 
+        <div class="chat-body" id="chatPanelBody">
           <div class="chat-messages" id="chatMessages">
             <div class="chat-empty-state" id="chatEmptyState">
               <p>Join or create a room to start chatting</p>
@@ -107,12 +131,12 @@
 
           <form class="chat-input-row" id="chatForm">
             <input
-              type="text"
-              id="chatInput"
-              placeholder="Type a message..."
-              autocomplete="off"
-              maxlength="500"
-              disabled
+                    type="text"
+                    id="chatInput"
+                    placeholder="Type a message..."
+                    autocomplete="off"
+                    maxlength="500"
+                    disabled
             />
             <button type="submit" id="chatSendBtn" disabled title="Send message">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
@@ -123,21 +147,22 @@
           </form>
         </div>
       </div>
-    </main>
-  </div>
+    </div>
+  </main>
+</div>
 
-  <!-- SockJS & STOMP (Spring Boot WebSocket Client) -->
-  <script src="https://cdn.jsdelivr.net/npm/sockjs-client@1.6.1/dist/sockjs.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@stomp/stompjs@7.2.0/bundles/stomp.umd.min.js"></script>
+<!-- SockJS & STOMP (Spring Boot WebSocket Client) -->
+<script src="https://cdn.jsdelivr.net/npm/sockjs-client@1.6.1/dist/sockjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@stomp/stompjs@7.2.0/bundles/stomp.umd.min.js"></script>
 
-  <!-- Monaco Loader -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.44.0/min/vs/loader.min.js"></script>
+<!-- Monaco Loader -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.44.0/min/vs/loader.min.js"></script>
 
-  <!-- App Scripts -->
-  <script src="socket.js"></script>
-  <script src="EditorComponent.js"></script>
-  <script src="EditorA.js"></script>
-  <script src="EditorB.js"></script>
-  <script src="app.js"></script>
+<!-- App Scripts -->
+<script src="socket.js"></script>
+<script src="EditorComponent.js"></script>
+<script src="EditorA.js"></script>
+<script src="EditorB.js"></script>
+<script src="app.js"></script>
 </body>
 </html>

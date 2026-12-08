@@ -11,7 +11,7 @@ const MONACO_LANGUAGE_MAP = {
 
 class EditorComponent {
     constructor(editorId, containerId) {
-        this.editorId = editorId; // 'A' ya 'B'
+        this.editorId = editorId;
         this.containerId = containerId;
         this.roomId = null;
         this.editor = null;
@@ -45,7 +45,6 @@ class EditorComponent {
             scrollBeyondLastLine: false
         });
 
-        // Jab user khud type kare toh server ko bhejo
         this.editor.onDidChangeModelContent(() => {
             if (this.isApplyingRemoteChange) return;
             if (!this.roomId) return;
@@ -58,7 +57,6 @@ class EditorComponent {
             );
         });
 
-        // Jab user cursor move kare toh dusre users ko position dikhao
         this.editor.onDidChangeCursorSelection((e) => {
             if (!this.roomId) return;
             const sel = e.selection;
@@ -74,7 +72,6 @@ class EditorComponent {
         return this;
     }
 
-    // Dusre user ka code apply karte waqt apna cursor position kharab nahi hone deta
     applyRemoteCode(code) {
         if (!this.editor || typeof code !== 'string') return;
         const model = this.editor.getModel();
@@ -152,5 +149,11 @@ class EditorComponent {
 
     setRoomId(roomId) {
         this.roomId = roomId;
+    }
+
+    layout() {
+        if (this.editor) {
+            this.editor.layout();
+        }
     }
 }

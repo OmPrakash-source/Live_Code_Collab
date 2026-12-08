@@ -14,11 +14,12 @@ import org.springframework.web.client.RestClientResponseException;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 
 /**
  * Ye service user ka code Base64 me encode karke Judge0 API ko bhejti hai
- * aur output (stdout / stderr / time / memory) decode karke wapas laati hai.
+ * aur output (stdout, stderr, CPU time, total time, memory usage) wapas laati hai.
  */
 @Service
 public class Judge0Service {
@@ -73,6 +74,8 @@ public class Judge0Service {
             payload.put("stdin", encodeBase64(request.stdin()));
         }
 
+        long startNanos = System.nanoTime();
+
         try {
             @SuppressWarnings("unchecked")
             Map<String, Object> response = restClient.post()
@@ -88,18 +91,22 @@ public class Judge0Service {
                 throw new RuntimeException("Empty response received from Judge0");
             }
 
+            double elapsedSeconds = (System.nanoTime() - startNanos) / 1_000_000_000.0;
+
             String stdout = decodeBase64((String) response.get("stdout"));
             String stderr = buildErrorOutput(response);
 
-            String time = null;
-            if (response.get("time") != null) {
-                time = String.valueOf(response.get("time"));
-            }
+            // 1) Program CPU Time (Judge0 'time' field)
+            String cpuTime = parseDecimalField(response.get("time"));
 
-            Integer memory = null;
-            if (response.get("memory") instanceof Number num) {
-                memory = num.intValue();
-            }
+            // 2) Total Time: Judge0 'wall_time' agar available hai toh woh lo, warna total round-trip time
+            String wallTime = parseDecimalField(response.get("wall_time"));
+            String totalTime = (wallTime != null)
+                    ? wallTime
+                    : String.format(Locale.US, "%.2f", elapsedSeconds);
+
+            // 3) Memory Usage (KB) - Judge0 kabhi Number aur kabhi String bhejta hai, dono handle kiye hain
+            Integer memory = parseIntegerField(response.get("memory"));
 
             String statusDesc = "Completed";
             Object statusObj = response.get("status");
@@ -110,7 +117,7 @@ public class Judge0Service {
                 }
             }
 
-            return new CompileResponse(stdout, stderr, time, memory, statusDesc);
+            return new CompileResponse(stdout, stderr, cpuTime, totalTime, memory, statusDesc);
 
         } catch (RestClientResponseException ex) {
             log.error("Judge0 HTTP error {}: {}", ex.getStatusCode(), ex.getResponseBodyAsString());
@@ -118,6 +125,35 @@ public class Judge0Service {
         } catch (Exception ex) {
             log.error("Judge0 execution failed: {}", ex.getMessage());
             throw new RuntimeException("Failed to reach compiler service: " + ex.getMessage());
+        }
+    }
+
+    private String parseDecimalField(Object raw) {
+        if (raw == null) {
+            return null;
+        }
+        String text = String.valueOf(raw).trim();
+        if (text.isEmpty() || text.equalsIgnoreCase("null")) {
+            return null;
+        }
+        return text;
+    }
+
+    private Integer parseIntegerField(Object raw) {
+        if (raw == null) {
+            return null;
+        }
+        if (raw instanceof Number num) {
+            return num.intValue();
+        }
+        try {
+            String text = String.valueOf(raw).trim();
+            if (text.isEmpty() || text.equalsIgnoreCase("null")) {
+                return null;
+            }
+            return (int) Math.round(Double.parseDouble(text));
+        } catch (NumberFormatException e) {
+            return null;
         }
     }
 

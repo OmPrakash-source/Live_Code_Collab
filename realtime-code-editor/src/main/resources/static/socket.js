@@ -14,7 +14,6 @@ function updateConnectionStatus(status) {
     dispatchSocketEvent('socket:connection_status', { status });
 }
 
-// Backend se aane wale room events ko alag-alag UI events me route karta hai
 function handleRoomEvent(event) {
     if (!event || !event.type) return;
 
@@ -71,7 +70,6 @@ function connectSocket() {
                 isConnected = true;
                 updateConnectionStatus('connected');
 
-                // Agar internet drop ke baad reconnect hua hai toh room wapas join karo
                 if (subscribedRoomId && window.currentJoinContext) {
                     subscribeToRoom(subscribedRoomId);
                     publish(`/app/room/${subscribedRoomId}/join`, window.currentJoinContext);
