@@ -1,14 +1,5 @@
-# Compiled output
-realtime-code-editor/target/
-
-# Secrets & Environment files (NEVER commit .env to GitHub!)
 .env
 .env.*
-!.env
-
-# IDE & OS files
+!.env.example
 .idea/
-*.iml
-.vscode/
-*.log
-.DS_Store
+target/
