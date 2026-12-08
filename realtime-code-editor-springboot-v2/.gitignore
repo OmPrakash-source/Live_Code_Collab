@@ -1,0 +1,14 @@
+# Compiled output
+target/
+
+# Secrets & Environment files (NEVER commit .env to GitHub!)
+.env
+.env.*
+!.env
+
+# IDE & OS files
+.idea/
+*.iml
+.vscode/
+*.log
+.DS_Store
