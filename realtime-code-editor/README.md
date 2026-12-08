@@ -33,7 +33,7 @@
 
 ## How to Deploy (Render / Railway / Docker)
 A production `Dockerfile` is included in the root folder:
-1. Push this project to GitHub (`.env` will stay excluded automatically via `.gitignore`).
+1. Push this project to GitHub (`.env` will stay excluded automatically via `../.gitignore`).
 2. Create a new **Web Service** on Render/Railway pointing to your repo (Runtime: **Docker**).
 3. Add environment variables in your hosting dashboard:
    - `DB_URL` (your cloud MySQL or PostgreSQL JDBC URL)
